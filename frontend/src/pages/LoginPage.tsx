@@ -6,7 +6,9 @@ export function LoginPage() {
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Log in</CardTitle>
+          <CardTitle>
+            <h1>Log in</h1>
+          </CardTitle>
           <CardDescription>The login form comes in CF-24.</CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">

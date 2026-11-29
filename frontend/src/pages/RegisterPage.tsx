@@ -6,13 +6,15 @@ export function RegisterPage() {
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Register</CardTitle>
-          <CardDescription>The Register form comes in CF-24.</CardDescription>
+          <CardTitle>
+            <h1>Register your business</h1>
+          </CardTitle>
+          <CardDescription>The registration form comes in CF-24.</CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          do you have an account{" "}
+          Already have an account?{" "}
           <Link to="/login" className="text-primary font-medium hover:underline">
-            Login your business
+            Log in
           </Link>
         </CardContent>
       </Card>
