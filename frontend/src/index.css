@@ -4,6 +4,7 @@
    Fonts: copy /fonts/*.woff2 to /public/fonts (or use next/font with Outfit, Figtree, JetBrains Mono). */
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
