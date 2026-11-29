@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Rules for Claude Code in the ClinicFlow repository. Settled decisions are in
-`docs/decisions.md` and `docs/adr/`. Follow them; do not propose alternatives to settled decisions.
+`docs/decisions.md` and `docs/adr/`; UI rules in `docs/design.md`. Follow them; do not propose alternatives to settled decisions.
 
 ## Project
 
@@ -16,7 +16,7 @@ Individual capstone, about 40 days, MVP first. Out-of-MVP features are listed in
 - `frontend/` — React + Vite (TypeScript), React Router v7 (`createBrowserRouter`), Tailwind,
   shadcn/ui (Radix), axios, Motion. Node 24.
 - The frontend build is copied into the backend's static resources: one jar, one Docker image.
-- `docs/` — `decisions.md` and ADRs.
+- `docs/` — `decisions.md`, `design.md` and ADRs.
 
 ## Local environment
 
@@ -71,7 +71,15 @@ npm run build
 
 ## Frontend rules
 
-- Follow the ClinicFlow design system (tokens, fonts, colors, components). Don't invent styles.
+- Follow `docs/design.md`. The theme CSS variables in `frontend/` are the source of truth for
+  colors, fonts, radii and shadows. Don't invent styles or hard-code colors.
+- Detailed design reference (component specs, admin and booking layouts) is in the
+  `clinicflow-design` skill (`.claude/skills/clinicflow-design/`). Port designs into TypeScript
+  + shadcn/ui + Tailwind in `frontend/`. Never copy its prototype `.jsx`, its `cf-*` classes,
+    `components.css` or its `components.json`.
+- Build only MVP screens. No tenant brand color, check-in/no-show, staff views, customer
+  "my bookings", rescheduling or platform admin, even though the design shows them.
+- Ask before adding npm packages or running `npx shadcn add`; the developer installs packages.
 - The access token stays in memory. Never store tokens in `localStorage` or `sessionStorage`.
 
 ## Git
