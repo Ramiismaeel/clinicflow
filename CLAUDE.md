@@ -13,7 +13,7 @@ Individual capstone, about 40 days, MVP first. Out-of-MVP features are listed in
 
 - `backend/` — Java 25, Spring Boot 4, Maven wrapper, Spring Security, Spring Data JPA, Flyway,
   PostgreSQL 18, Lombok. Root package `com.clinicflow`, package-by-feature.
-- `frontend/` — React + Vite (TypeScript), React Router v7 (`createBrowserRouter`), Tailwind,
+- `frontend/` — React + Vite (TypeScript), React Router v8 (`createBrowserRouter`), Tailwind,
   shadcn/ui (Radix), axios, Motion. Node 24.
 - The frontend build is copied into the backend's static resources: one jar, one Docker image.
 - `docs/` — `decisions.md`, `design.md` and ADRs.
