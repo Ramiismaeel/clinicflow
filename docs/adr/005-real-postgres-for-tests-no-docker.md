@@ -33,8 +33,8 @@ queries (ADR-001). An in-memory database such as H2 cannot test these faithfully
 - Tests share one database, so state between tests must be cleaned explicitly (e.g. by
   truncating tenant tables). `@Transactional` rollback is not used because the concurrency
   test needs real commits.
-- The Dockerfile can only be verified in CI, so the CI job builds the image on every pull
-  request.
+- The Docker image is built only by the deploy workflow on `main`. A broken Dockerfile
+  shows up at deploy time (first in CF-30), not on the pull request.
 
 ## Alternatives considered
 

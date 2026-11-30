@@ -22,7 +22,7 @@ Individual capstone, about 40 days, MVP first. Out-of-MVP features are listed in
 
 - Windows 11, PowerShell, IntelliJ Ultimate, Node 24, native PostgreSQL 18.
 - **No Docker locally.** Never suggest `docker compose`, Testcontainers or a local `docker run`.
-  The Docker image is built and checked only in CI.
+  The Docker image is built only in GitHub Actions (deploy workflow on `main`).
 - Use Windows commands (`.\mvnw.cmd`), but keep repo scripts cross-platform (LF endings via
   `.gitattributes`).
 - Local secrets live in `backend/.env` (gitignored, template in `backend/.env.example`).

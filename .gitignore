@@ -14,3 +14,7 @@ dist/
 Thumbs.db
 .DS_Store
 .claude
+
+# Frontend build copied in by the deploy workflow; never commit it
+backend/src/main/resources/static/
+backend-target/
