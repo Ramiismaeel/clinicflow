@@ -8,6 +8,7 @@ This is an individual Java full-stack capstone project (about 40 days), built MV
 
 - Jira: <https://rami-ismaeel.atlassian.net/jira/software/projects/CF/boards/2> (project key `CF`)
 - Architecture decisions: [`docs/decisions.md`](docs/decisions.md) and [`docs/adr/`](docs/adr/)
+- Design guidelines: [`docs/design.md`](docs/design.md)
 
 ## Tech stack
 
@@ -16,7 +17,7 @@ This is an individual Java full-stack capstone project (about 40 days), built MV
 | Backend | Java 25, Spring Boot 4, Maven, Spring Security (JWT + refresh cookie), Spring Data JPA, Flyway, Lombok |
 | Database | PostgreSQL 18 (local: native install, production: Neon) |
 | Tests | JUnit 5, Mockito, real PostgreSQL 18 (no H2, no Testcontainers, see [ADR-005](docs/adr/005-real-postgres-for-tests-no-docker.md)) |
-| Frontend | React + Vite (TypeScript), React Router v7, Tailwind CSS, shadcn/ui (Radix), axios, Motion |
+| Frontend | React + Vite (TypeScript), React Router v8, Tailwind CSS, shadcn/ui (Radix), axios, Motion |
 | Delivery | GitHub Actions, Docker (image built in CI only), Docker Hub, Render |
 
 The frontend build is copied into the backend's static resources, so the whole app ships as
@@ -32,6 +33,7 @@ clinicflow/
 ├─ frontend/         React + Vite app
 ├─ docs/
 │  ├─ decisions.md   one-page summary of settled decisions
+│  ├─ design.md      UI rules for the MVP (colors, type, layout, voice)
 │  └─ adr/           architecture decision records
 ├─ CLAUDE.md         rules for Claude Code in this repo
 └─ README.md
@@ -85,8 +87,11 @@ DB_PASSWORD=your-local-password
 | `DB_URL` | no | `jdbc:postgresql://localhost:5432/clinicflow_dev` |
 | `TEST_DB_URL` | no | `jdbc:postgresql://localhost:5432/clinicflow_test` |
 
-The `dev` profile is active by default. `.env` is found both when the app is started from the
-repo root (IntelliJ's play button) and from `backend\` (Maven wrapper).
+The `dev` profile is active by default. `.env` is read from the **working directory**, so the
+app must run with `backend\` as its working directory. The Maven wrapper (run from `backend\`)
+does this, and so does IntelliJ's run configuration, whose default working directory is the
+module folder (`$MODULE_WORKING_DIR$`). If a run cannot find `DB_PASSWORD`, check the working
+directory in *Run → Edit Configurations*.
 
 ## Running the app
 

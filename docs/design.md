@@ -1,6 +1,6 @@
 # Design guidelines
 
-ClinicFlow follows its own design system. This page summarises the rules that matter while
+ClinicFlow follows its own design system. This page summarizes the rules that matter while
 building the MVP. The theme CSS variables in `frontend/` (set up in CF-8) are the source of
 truth for exact values; this page explains how to use them.
 
