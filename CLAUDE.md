@@ -23,6 +23,8 @@ Individual capstone, about 40 days, MVP first. Out-of-MVP features are listed in
 - Windows 11, PowerShell, IntelliJ Ultimate, Node 24, native PostgreSQL 18.
 - **No Docker locally.** Never suggest `docker compose`, Testcontainers or a local `docker run`.
   The Docker image is built only in GitHub Actions (deploy workflow on `main`).
+- Tests run against the native `clinicflow_test` database locally and a `postgres:18` service
+  container in CI (ADR-005). Never suggest H2 or Testcontainers as a fix for test setup.
 - Use Windows commands (`.\mvnw.cmd`), but keep repo scripts cross-platform (LF endings via
   `.gitattributes`).
 - Local secrets live in `backend/.env` (gitignored, template in `backend/.env.example`).
@@ -68,6 +70,10 @@ npm run build
 - Times: bookings as `timestamptz` / `Instant` (UTC); working hours as local time in
   `tenant.timezone`.
 - Lombok: `@Data` is disallowed (see `lombok.config`). Prefer records for DTOs.
+- Auth must stay ready for post-MVP Google sign-in (details in `docs/decisions.md`): session
+  issuing is separate from credential checks, business creation is separate from the password
+  part of registration, JWT `sub` = user UUID, emails trimmed + lowercased and unique on that
+  value. Don't add OAuth2 code, dependencies or columns in the MVP.
 
 ## Frontend rules
 
@@ -81,10 +87,20 @@ npm run build
   "my bookings", rescheduling or platform admin, even though the design shows them.
 - Ask before adding npm packages or running `npx shadcn add`; the developer installs packages.
 - The access token stays in memory. Never store tokens in `localStorage` or `sessionStorage`.
+- Every session starts the same way: on app load, call `/api/auth/refresh` once. No other
+  session-restore mechanism.
+- The backend's SPA fallback forwards only frontend routes to `index.html`, never `/api/**` or
+  static files.
 
 ## Git
 
 - Branches: `main` (deploy), `develop`, `feature/CF-<n>-short-name` (also `fix/`, `chore/`, `docs/`).
-- Never push to `main` and never suggest bypassing review. Feature PRs go to `develop`.
+- Never push to `main` and never suggest bypassing review.
+- Feature PRs (one ticket) go to `develop` and are squash-merged by the developer after CI
+  passes.
+- Release PRs go from `develop` to `main` as a merge commit, reviewed and approved by the
+  teacher; each lists its tickets and feature PRs.
+- When work must build on an unmerged branch, use a stacked branch (max two levels) and rebase
+  after the base merges.
 - Conventional Commits with the Jira key, e.g. `feat(booking): add slot search (CF-18)`.
 - PR description: what, why, how to test, Jira link.

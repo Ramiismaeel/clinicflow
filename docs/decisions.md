@@ -39,6 +39,17 @@ bigger ones is in the [ADRs](adr/).
 - Rotating refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie (`Path=/api/auth`),
   stored hashed, with reuse detection.
 - Registration creates the tenant and its owner in one transaction.
+- Auth stays ready for post-MVP Google sign-in, without building any of it now:
+  - Issuing a session (access JWT + refresh token + cookie) is one method, separate from
+    checking credentials, so a future OAuth login can reuse it.
+  - Creating the business (slug, timezone, tenant row) is separate from the password part of
+    registration, so a future "set up your business" step can reuse it.
+  - The JWT `sub` claim is the user's UUID, never the email.
+  - Emails are trimmed and lowercased on register and login, and unique on that normalized
+    value.
+  - The SPA starts every session the same way: by calling `/api/auth/refresh` on app load.
+  - The SPA fallback route forwards only frontend routes to `index.html`; it never catches
+    `/api/**` or static files (and later not `/oauth2/**` or `/login/oauth2/**`).
 
 ## Slugs
 
@@ -48,8 +59,14 @@ bigger ones is in the [ADRs](adr/).
 ## API and workflow
 
 - API under `/api` (no version), ISO-8601 dates, errors as `ProblemDetail` (see ADR 006), paginated booking list.
-- Branches: `main` (deploy), `develop`, `feature/CF-<n>-short-name`. Jira key `CF`.
-- Local Postgres installed natively; tests use the real `clinicflow_test` database.
+- Branches: `main` (deploy), `develop`, and one branch per Jira ticket:
+  `feature/CF-<n>-short-name` (also `fix/`, `chore/`, `docs/`). Jira key `CF`.
+- Feature PRs (one ticket) go to `develop` and are squash-merged by the developer after CI
+  passes. Release PRs go from `develop` to `main` as a merge commit, reviewed and approved by
+  the teacher, and list their tickets and feature PRs.
+- No Docker on the development machine. PostgreSQL 18 is installed natively; tests use the real
+  `clinicflow_test` database. CI runs the same tests against a `postgres:18` service container
+  (ADR-005).
 - Secrets only in environment variables (Render, GitHub secrets).
 - CI on pull requests and `develop`; deploy only from `main`.
 
@@ -57,6 +74,8 @@ bigger ones is in the [ADRs](adr/).
 
 - Payments, email/SMS, staff logins, customer accounts, platform admin, group classes,
   recurring bookings, check-in/no-show, tenant brand color.
+- Google sign-in: post-MVP. No `google_subject` column, nullable password or OAuth2 dependency
+  until that ticket starts (see the Google-readiness rules under Auth).
 - First post-MVP ticket: a customer cancel link on the confirmation screen. Email delivery later.
 
 **Design screens beyond MVP scope are intentionally not implemented.** The design files contain
