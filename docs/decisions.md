@@ -10,6 +10,7 @@ bigger ones is in the [ADRs](adr/).
 | [003](adr/003-time-storage-utc-tenant-timezone.md) | Bookings as `timestamptz` (UTC), working hours in tenant timezone |
 | [004](adr/004-jwt-in-memory-rotating-refresh-cookie.md) | JWT in memory + rotating hashed refresh token in httpOnly cookie |
 | [005](adr/005-real-postgres-for-tests-no-docker.md) | Real Postgres 18 for tests, no Testcontainers, Docker only in CI |
+| [006](adr/006-error-responses-and-status-codes.md) | Errors as `ProblemDetail`: 400 invalid input, 404 not found (incl. other tenant), 409 conflict, 422 business rule |
 
 ## Data model
 
@@ -46,7 +47,7 @@ bigger ones is in the [ADRs](adr/).
 
 ## API and workflow
 
-- API under `/api` (no version), ISO-8601 dates, errors as `ProblemDetail`, paginated booking list.
+- API under `/api` (no version), ISO-8601 dates, errors as `ProblemDetail` (see ADR 006), paginated booking list.
 - Branches: `main` (deploy), `develop`, `feature/CF-<n>-short-name`. Jira key `CF`.
 - Local Postgres installed natively; tests use the real `clinicflow_test` database.
 - Secrets only in environment variables (Render, GitHub secrets).
