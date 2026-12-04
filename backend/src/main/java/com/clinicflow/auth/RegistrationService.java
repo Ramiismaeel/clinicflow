@@ -25,12 +25,16 @@ public class RegistrationService {
     /** Does not say which business uses the email. */
     static final String EMAIL_TAKEN = "An account with this email already exists.";
 
+    /** The rows created by a registration. The caller issues the session after the commit. */
+    public record Registration(Tenant tenant, AppUser owner) {
+    }
+
     private final TenantService tenantService;
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
-    public RegisterResponse register(RegisterRequest request) {
+    public Registration register(RegisterRequest request) {
         String email = EmailNormalizer.normalize(request.email());
         // Checked before the tenant insert to avoid needless work; the DB constraint below
         // still catches a concurrent registration with the same email.
@@ -39,7 +43,7 @@ public class RegistrationService {
         }
         Tenant tenant = tenantService.create(request.businessName(), request.slug(), request.timezone());
         AppUser owner = createPasswordOwner(tenant.getId(), email, request.password());
-        return RegisterResponse.of(tenant, owner);
+        return new Registration(tenant, owner);
     }
 
     private AppUser createPasswordOwner(UUID tenantId, String email, String rawPassword) {

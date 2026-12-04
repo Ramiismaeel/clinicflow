@@ -35,6 +35,13 @@ public final class TestData {
         return registerJson("Bloom Salon", slug, "Europe/Berlin", email, PASSWORD);
     }
 
+    /** JSON body for {@code POST /api/auth/login}; {@code null} values are sent as JSON null. */
+    public static String loginJson(String email, String password) {
+        return """
+                {"email": %s, "password": %s}
+                """.formatted(json(email), json(password));
+    }
+
     private static String json(String value) {
         return value == null ? "null"
                 : '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
