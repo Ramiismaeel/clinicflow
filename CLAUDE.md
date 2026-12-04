@@ -73,7 +73,8 @@ npm run build
 - Auth must stay ready for post-MVP Google sign-in (details in `docs/decisions.md`): session
   issuing is separate from credential checks, business creation is separate from the password
   part of registration, JWT `sub` = user UUID, emails trimmed + lowercased and unique on that
-  value. Don't add OAuth2 code, dependencies or columns in the MVP.
+  value. Don't add OAuth2 login/client code, dependencies or columns in the MVP (the resource
+  server starter that validates our own JWTs is allowed, ADR-007).
 
 ## Frontend rules
 

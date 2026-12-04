@@ -11,6 +11,7 @@ bigger ones is in the [ADRs](adr/).
 | [004](adr/004-jwt-in-memory-rotating-refresh-cookie.md) | JWT in memory + rotating hashed refresh token in httpOnly cookie |
 | [005](adr/005-real-postgres-for-tests-no-docker.md) | Real Postgres 18 for tests, no Testcontainers, Docker only in CI |
 | [006](adr/006-error-responses-and-status-codes.md) | Errors as `ProblemDetail`: 400 invalid input, 404 not found (incl. other tenant), 409 conflict, 422 business rule |
+| [007](adr/007-jwt-validation-with-spring-resource-server.md) | Access JWT: HS256 via Spring Security resource server, secret from `JWT_SECRET` |
 
 ## Data model
 
@@ -74,8 +75,9 @@ bigger ones is in the [ADRs](adr/).
 
 - Payments, email/SMS, staff logins, customer accounts, platform admin, group classes,
   recurring bookings, check-in/no-show, tenant brand color.
-- Google sign-in: post-MVP. No `google_subject` column, nullable password or OAuth2 dependency
-  until that ticket starts (see the Google-readiness rules under Auth).
+- Google sign-in: post-MVP. No `google_subject` column, nullable password or OAuth2 login/client
+  dependency until that ticket starts (see the Google-readiness rules under Auth). The resource
+  server starter used to validate our own JWTs is not OAuth2 login (ADR-007).
 - First post-MVP ticket: a customer cancel link on the confirmation screen. Email delivery later.
 
 **Design screens beyond MVP scope are intentionally not implemented.** The design files contain

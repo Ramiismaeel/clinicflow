@@ -68,6 +68,9 @@ class RegistrationIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.owner.id").isNotEmpty())
                 .andExpect(jsonPath("$.owner.email").value(email))
                 .andExpect(jsonPath("$.owner.role").value("OWNER"))
+                // Logged in right after sign-up (CF-14); MeIntegrationTest checks the token works.
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.expiresIn").value(900))
                 .andExpect(content().string(not(containsString("password"))))
                 .andExpect(content().string(not(containsString("{bcrypt}"))));
 

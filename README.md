@@ -72,17 +72,22 @@ CREATE DATABASE clinicflow_test OWNER clinicflow;
 Copy-Item backend\.env.example backend\.env
 ```
 
-Open `backend\.env` and set the password you chose above:
+Open `backend\.env` and set the password you chose above, plus a random JWT signing key:
 
 ```
 DB_PASSWORD=your-local-password
+JWT_SECRET=paste-a-generated-key-here
 ```
+
+Generate the key in Git Bash with `openssl rand -base64 32`. Use a different key in every
+environment. The app refuses to start without one.
 
 `backend/.env` is gitignored. Never commit real passwords.
 
 | Variable | Required | Default |
 |---|---|---|
 | `DB_PASSWORD` | yes | — |
+| `JWT_SECRET` | yes | — (Base64, at least 32 bytes) |
 | `DB_USERNAME` | no | `clinicflow` |
 | `DB_URL` | no | `jdbc:postgresql://localhost:5432/clinicflow_dev` |
 | `TEST_DB_URL` | no | `jdbc:postgresql://localhost:5432/clinicflow_test` |
