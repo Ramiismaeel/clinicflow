@@ -9,19 +9,24 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import com.clinicflow.tenant.TenantContextFilter;
+
 import lombok.RequiredArgsConstructor;
 
 /**
  * The one place a session is issued for an already authenticated user, kept apart from any
  * credential check: password login and registration use it today, Google sign-in later.
- * CF-15 adds the rotating refresh token cookie here.
+ * CF-31 adds the rotating refresh token cookie here.
  */
 @Service
 @RequiredArgsConstructor
 public class SessionIssuer {
 
-    /** Custom claims. {@code sub} is the user id (never the email). */
-    public static final String TENANT_ID_CLAIM = "tenant_id";
+    /**
+     * Custom claims. {@code sub} is the user id (never the email). The tenant claim's name is
+     * owned by the tenant package, which reads it, so {@code tenant} never depends on {@code auth}.
+     */
+    public static final String TENANT_ID_CLAIM = TenantContextFilter.TENANT_ID_CLAIM;
     public static final String ROLE_CLAIM = "role";
 
     private final JwtEncoder jwtEncoder;

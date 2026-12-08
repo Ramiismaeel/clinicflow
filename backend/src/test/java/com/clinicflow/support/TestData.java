@@ -3,9 +3,8 @@ package com.clinicflow.support;
 import java.util.UUID;
 
 /**
- * Unique values per test, so tests never depend on each other's rows and need no cleanup
- * (rows accumulate in clinicflow_test; that is fine). Assert with {@code existsBy...}, never
- * with {@code count()}.
+ * Test values. Tables are emptied before each test ({@code DatabaseCleaner}); slugs and emails
+ * are still unique so that several owners in one test never collide.
  */
 public final class TestData {
 
