@@ -31,7 +31,15 @@ public final class TestAccounts {
         }
     }
 
+    /** Two separate businesses, for proving that one tenant cannot read or change the other's data. */
+    public record TwoTenants(Owner a, Owner b) {
+    }
+
     private TestAccounts() {
+    }
+
+    public static TwoTenants registerTwoTenants(MockMvc mockMvc) throws Exception {
+        return new TwoTenants(registerOwner(mockMvc, "Business A"), registerOwner(mockMvc, "Business B"));
     }
 
     public static Owner registerOwner(MockMvc mockMvc, String businessName) throws Exception {

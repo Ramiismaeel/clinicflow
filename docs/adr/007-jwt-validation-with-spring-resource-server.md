@@ -33,7 +33,7 @@ signatures unsafely.
   and reuse `SessionIssuer`.
 - One symmetric secret signs and verifies. That is fine while this one app does both. If another
   service ever needs to verify tokens, switch to RS256 so it gets only the public key.
-- Rotating `JWT_SECRET` logs everyone out after at most 15 minutes, once CF-15's refresh tokens
+- Rotating `JWT_SECRET` logs everyone out after at most 15 minutes, once CF-31's refresh tokens
   can issue new access tokens.
 - Unknown `/api/**` paths return 401 without a token (404 only with one), which also hides which
   paths exist.

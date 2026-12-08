@@ -28,8 +28,10 @@ All tenants share one database and one schema.
 
 - One schema, one set of Flyway migrations, one connection pool: simple to build, test and run.
 - Isolation depends on application discipline, so its limits must be known:
-    - Hibernate filters do **not** apply to loading by id (`findById`, `EntityManager.find`) or
-      to native SQL. Tenant-scoped lookups use queries such as `findByIdAndTenantId`.
+    - The filter is declared with `autoEnabled` and `applyToLoadByKey` (Hibernate 7), so it
+      also covers loading by id (`findById`, `EntityManager.find`). It does **not** cover native
+      SQL, `getReferenceById` / `EntityManager.getReference` (an unloaded proxy) or bulk
+      `update`/`delete` queries: scope those by `tenant_id` explicitly. See the amendment below.
     - A missing or wrong filter is a data leak (IDOR). Every feature therefore has tests proving
       that one tenant cannot read or change another tenant's data.
 - Composite foreign keys add a little verbosity to the schema in exchange for a second,
@@ -45,3 +47,16 @@ All tenants share one database and one schema.
 - **PostgreSQL row-level security** — enforced by the database, but needs the tenant id set as
   a session variable in every transaction, which is easy to get wrong with connection pooling.
   Could be added later as defense in depth.
+
+## Amendment (2026-12-08, CF-15)
+
+The original text said Hibernate filters do not apply to loading by id, so lookups by id had to
+use queries such as `findByIdAndTenantId`. CF-15 checked this on Hibernate 7.4: with
+`@FilterDef(applyToLoadByKey = true)` the filter is applied to `findById` and
+`EntityManager.find` too. `TenantIsolationIntegrationTest` proves it: with the flag off, tenant
+A's `findById` returns tenant B's row; with it on, the endpoint returns 404.
+
+The filter is also `autoEnabled`, with its `tenantId` parameter supplied by a resolver that reads
+the request's tenant. Without a tenant the resolver returns the nil UUID, so queries match no rows
+(fail closed). Plain `findById` is therefore allowed on tenant entities; the remaining gaps
+(native SQL, `getReference`, bulk `update`/`delete`) still need an explicit `tenant_id`.

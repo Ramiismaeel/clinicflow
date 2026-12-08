@@ -56,8 +56,10 @@ npm run build
 ## Backend rules
 
 - **Tenant isolation is the top security concern.** Every tenant table has `tenant_id` and is
-  filtered by a Hibernate filter. The filter does not apply to load-by-id (`findById`,
-  `em.find`) or native queries: use tenant-scoped queries there. Flag any possible IDOR.
+  filtered by a Hibernate filter (`TenantScopedEntity`), which also covers `findById` /
+  `em.find` (`applyToLoadByKey`, ADR-001 amendment). It does not cover native SQL,
+  `getReferenceById` / `em.getReference` or bulk `update`/`delete` queries: scope those by
+  `tenant_id` explicitly. Flag any possible IDOR.
 - The tenant id comes from the authenticated user (or the resolved slug on public endpoints),
   never from a request body or query parameter. The role is never read from a request body.
 - Every backend feature comes with tests, including a test that another tenant cannot read or
