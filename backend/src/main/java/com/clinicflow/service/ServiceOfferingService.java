@@ -1,6 +1,7 @@
 package com.clinicflow.service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class ServiceOfferingService {
 
     /** Also for another tenant's id: 404, not 403, so ids of other businesses don't leak (ADR-006). */
-    static final String NOT_FOUND = "Service not found.";
+    public static final String NOT_FOUND = "Service not found.";
     static final String NAME_TAKEN = "A service with this name already exists.";
 
     private static final Sort BY_NAME = Sort.by(Sort.Order.asc("name").ignoreCase());
@@ -40,6 +41,19 @@ public class ServiceOfferingService {
     @Transactional(readOnly = true)
     public ServiceOffering get(UUID id) {
         return repository.findById(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    }
+
+    /**
+     * For other features that reference services (e.g. staff assignments).
+     *
+     * @throws NotFoundException unless every id is a service of the current tenant; does not say
+     *                           which id failed or whether it belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public void requireAllExist(Set<UUID> ids) {
+        if (!ids.isEmpty() && repository.countByIdIn(ids) != ids.size()) {
+            throw new NotFoundException(NOT_FOUND);
+        }
     }
 
     /** @throws ConflictException if this business already has a service with that name (any case) */
