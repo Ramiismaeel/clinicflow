@@ -68,6 +68,23 @@ Two surfaces:
 - Booking: content max 1040px with a 340px sticky summary; on mobile one column with a sticky
   call-to-action bar.
 
+## Auth pages
+
+The design files have no login or register screen. They are built from existing pieces only
+(CF-24):
+
+- Centered card on the app background (`AuthLayout`): wordmark above, the link to the other
+  auth page below. Width about 400px (login) and 440px (register).
+- Labels above fields; a hint or an inline error under each field (`Field` / `TextField`).
+  Server validation errors appear at the field they belong to; anything else (wrong password,
+  network) in one destructive `Alert` above the fields.
+- Register groups its fields in two sections, "Your business" and "Your account". The slug
+  field ("Booking page link") shows the start of the URL inside the field and its live
+  availability under it. Never put "address" in a label that is not a postal address: Chrome
+  autofills such fields with a street address.
+- Long option lists (time zones) use a native `<select>` styled like `Input`.
+- One full-width primary button named for the outcome: "Log in", "Create business".
+
 ## Writing
 
 - Calm, competent front-desk voice. Short, plain sentences: what happened and what's next.
