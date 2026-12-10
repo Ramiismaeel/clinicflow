@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinicflow.common.error.NotFoundException;
@@ -25,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class StaffMemberService {
 
     /** Also for another tenant's id: 404, not 403, so ids of other businesses don't leak (ADR-006). */
-    static final String NOT_FOUND = "Staff member not found.";
+    public static final String NOT_FOUND = "Staff member not found.";
 
     private static final Sort BY_NAME = Sort.by(Sort.Order.asc("name").ignoreCase());
 
@@ -84,6 +85,28 @@ public class StaffMemberService {
                 .toList());
 
         return StaffResponse.of(staff, List.copyOf(wanted));
+    }
+
+    /**
+     * For features that hang data off a staff member (working hours).
+     *
+     * @throws NotFoundException if the id is unknown or belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public void requireExists(UUID id) {
+        require(id);
+    }
+
+    /**
+     * Locks the staff member's row until the caller's transaction ends, so concurrent replacements
+     * of data that belongs to this staff member (working hours) run one after the other instead of
+     * interleaving their deletes and inserts.
+     *
+     * @throws NotFoundException if the id is unknown or belongs to another tenant
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockForUpdate(UUID id) {
+        staffRepository.findForUpdateById(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
     }
 
     private StaffMember require(UUID id) {
