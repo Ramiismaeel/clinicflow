@@ -10,7 +10,7 @@ export function browserTimeZone(): string {
 export function timeZoneOptions(): string[] {
   const zones = new Set(Intl.supportedValuesOf("timeZone"))
   zones.add(browserTimeZone())
-  return [...zones].sort()
+  return [...zones].sort((a, b) => a.localeCompare(b))
 }
 
 /** "America/New_York" → "America / New York". */
