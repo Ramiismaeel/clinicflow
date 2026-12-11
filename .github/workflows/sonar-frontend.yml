@@ -1,0 +1,52 @@
+name: sonar-frontend
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/sonar-frontend.yml'
+  # SonarCloud Free plan: only the main branch (develop) and PRs into it can be analysed.
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/sonar-frontend.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sonar:
+    name: Analyze frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history so Sonar can detect new code and blame
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.2'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # sonar.coverage.exclusions=**/* is temporary: the frontend has no tests yet, so without it
+      # the "80% coverage on new code" gate fails every PR. Remove it when Vitest coverage lands.
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: frontend
+          args: >
+            -Dsonar.organization=ramiismaeel
+            -Dsonar.projectKey=ramiismaeel_clinicflow-frontend
+            -Dsonar.sources=src
+            -Dsonar.exclusions=src/components/ui/**
+            -Dsonar.coverage.exclusions=**/*

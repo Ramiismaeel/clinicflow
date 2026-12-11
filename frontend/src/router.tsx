@@ -7,6 +7,7 @@ import { DashboardPage } from "@/pages/app/DashboardPage"
 import { LoginPage } from "@/pages/LoginPage"
 import { RegisterPage } from "@/pages/RegisterPage"
 import { PublicBookingPage } from "@/pages/PublicBookingPage"
+import { requireSession } from "@/lib/session"
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,8 @@ export const router = createBrowserRouter([
       { path: "b/:slug", element: <PublicBookingPage /> },
       {
         path: "app",
+        // Without an access token: redirect to /login before any /app loader runs.
+        middleware: [requireSession],
         element: <AppLayout />,
         children: [
           { index: true, element: <DashboardPage /> },

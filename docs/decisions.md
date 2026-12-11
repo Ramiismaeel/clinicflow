@@ -12,6 +12,7 @@ bigger ones is in the [ADRs](adr/).
 | [005](adr/005-real-postgres-for-tests-no-docker.md) | Real Postgres 18 for tests, no Testcontainers, Docker only in CI |
 | [006](adr/006-error-responses-and-status-codes.md) | Errors as `ProblemDetail`: 400 invalid input, 404 not found (incl. other tenant), 409 conflict, 422 business rule |
 | [007](adr/007-jwt-validation-with-spring-resource-server.md) | Access JWT: HS256 via Spring Security resource server, secret from `JWT_SECRET` |
+| [008](adr/008-static-analysis-sonarqube-cloud.md) | Static analysis and backend coverage (JaCoCo) with SonarQube Cloud in CI, "Sonar way" gate on new code |
 
 ## Data model
 
