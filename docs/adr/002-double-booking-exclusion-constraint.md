@@ -34,6 +34,11 @@ Two layers:
 If two requests race, the database rejects the second insert with SQLState `23P01`
 (exclusion violation). The application maps it to **409 Conflict** as a `ProblemDetail`.
 
+**Amendment (CF-21):** the loser can also fail with `40P01` (deadlock detected). PostgreSQL
+inserts the row first and checks the exclusion constraint after, so two simultaneous inserts can
+each wait for the other until one is aborted. For the booking insert, `40P01` is therefore mapped
+to the same 409.
+
 ## Consequences
 
 - The database is the final authority; no code path can create an overlap.
@@ -41,6 +46,8 @@ If two requests race, the database rejects the second insert with SQLState `23P0
 - Cancelled bookings are outside the constraint, so cancelling frees the slot.
 - A concurrency test with real commits is needed to prove the 409 path. Tests must not rely
   on `@Transactional` rollback for this.
+- In the deadlock case the loser gets its 409 only after PostgreSQL's `deadlock_timeout` (1 second
+  by default), and longer if many requests compete for the same slot.
 - The constraint is PostgreSQL-specific, which is one reason tests run on real PostgreSQL
   (ADR-005).
 
