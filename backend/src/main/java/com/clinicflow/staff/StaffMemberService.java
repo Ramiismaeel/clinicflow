@@ -88,6 +88,31 @@ public class StaffMemberService {
     }
 
     /**
+     * For public booking, where an inactive staff member does not exist.
+     *
+     * @throws NotFoundException if the id is unknown, inactive or belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public StaffMember getActive(UUID id) {
+        return staffRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    }
+
+    /**
+     * The staff customers can choose for a service, sorted by name.
+     *
+     * @throws NotFoundException if the service is unknown, inactive or belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public List<StaffMember> listActiveOffering(UUID serviceId) {
+        return staffRepository.findActiveOffering(serviceOfferingService.getActive(serviceId).getId());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean offersService(UUID staffId, UUID serviceId) {
+        return linkRepository.existsByStaffIdAndServiceId(staffId, serviceId);
+    }
+
+    /**
      * For features that hang data off a staff member (working hours).
      *
      * @throws NotFoundException if the id is unknown or belongs to another tenant

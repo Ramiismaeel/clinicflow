@@ -12,4 +12,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface StaffServiceLinkRepository extends JpaRepository<StaffServiceLink, StaffServiceLink.Key> {
 
     List<StaffServiceLink> findByStaffId(UUID staffId);
+
+    boolean existsByStaffIdAndServiceId(UUID staffId, UUID serviceId);
 }

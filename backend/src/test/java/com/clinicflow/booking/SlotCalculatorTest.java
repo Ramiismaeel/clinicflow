@@ -129,6 +129,19 @@ class SlotCalculatorTest {
                 .isEmpty();
     }
 
+    @Test
+    void bookingPeriodIsInclusiveAndHandlesExtremeInstants() {
+        Instant now = Instant.parse(CALM_NOW);
+        SlotCalculator calculator = calculatorAt(CALM_NOW);
+
+        assertThat(calculator.isWithinBookingPeriod(now.plus(HOUR))).isTrue();
+        assertThat(calculator.isWithinBookingPeriod(now.plus(HOUR).minusMillis(1))).isFalse();
+        assertThat(calculator.isWithinBookingPeriod(now.plus(Duration.ofDays(30)))).isTrue();
+        assertThat(calculator.isWithinBookingPeriod(now.plus(Duration.ofDays(30)).plusMillis(1))).isFalse();
+        assertThat(calculator.isWithinBookingPeriod(Instant.MIN)).isFalse();
+        assertThat(calculator.isWithinBookingPeriod(Instant.MAX)).isFalse();
+    }
+
     // --- daylight saving time ---
 
     @Test

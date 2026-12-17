@@ -35,6 +35,12 @@ public class WorkingHoursService {
         return WorkingHoursResponse.of(repository.findByStaffIdOrderByDayOfWeekAscStartTimeAsc(staffId));
     }
 
+    /** For slot search: the windows on one weekday, by start time. Empty if the staff member is unknown. */
+    @Transactional(readOnly = true)
+    public List<WorkingWindow> windowsOn(UUID staffId, DayOfWeek day) {
+        return repository.findByStaffIdAndDayOfWeekOrderByStartTimeAsc(staffId, day);
+    }
+
     /**
      * Replaces the staff member's whole week with {@code windows}, in one transaction. The staff
      * row is locked first, so two concurrent replacements cannot mix their windows.
