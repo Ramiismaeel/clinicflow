@@ -7,12 +7,14 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinicflow.common.error.BusinessRuleException;
 import com.clinicflow.common.error.ConflictException;
 import com.clinicflow.common.error.NotFoundException;
+import com.clinicflow.common.persistence.ConstraintViolations;
 import com.clinicflow.customer.CustomerService;
 import com.clinicflow.service.ServiceOffering;
 import com.clinicflow.service.ServiceOfferingService;
@@ -47,7 +49,7 @@ public class BookingService {
      * Books a slot for a guest.
      * <p>
      * The overlap check gives a clear error in the normal case, but two concurrent requests can
-     * both pass it. The exclusion constraint closes that gap (ADR-002, CF-21).
+     * both pass it. The database's exclusion constraint then rejects the second one (ADR-002).
      *
      * @throws NotFoundException     if the service or staff member is unknown, inactive or belongs
      *                               to another tenant
@@ -76,9 +78,21 @@ public class BookingService {
         }
 
         UUID customerId = customerService.findOrCreate(request.customer());
-        Booking booking = bookingRepository.save(
-                new Booking(staff.getId(), service.getId(), customerId, start, duration));
+        Booking booking = insert(new Booking(staff.getId(), service.getId(), customerId, start, duration));
         return BookingConfirmation.of(booking, service.getName(), staff.getName(), zone, request.customer().name());
+    }
+
+    /** @throws ConflictException if another request booked an overlapping time since the check */
+    private Booking insert(Booking booking) {
+        try {
+            // Flush now so the violation is thrown here, not at commit.
+            return bookingRepository.saveAndFlush(booking);
+        } catch (DataAccessException ex) {
+            if (ConstraintViolations.isLostExclusionRace(ex)) {
+                throw new ConflictException(SLOT_TAKEN);
+            }
+            throw ex;
+        }
     }
 
     /**

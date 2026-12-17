@@ -17,10 +17,15 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +38,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -307,6 +313,144 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         bookAnna(at("10:00")).andExpect(status().isCreated());
 
         book(a, haircut, chris, at("10:00"), MAYA).andExpect(status().isCreated());
+    }
+
+    // --- double booking: the exclusion constraint (ADR-002) -------------------------------------
+
+    /** Real threads and real commits. Several rounds, because the interleaving differs each time. */
+    @Test
+    void ofManySimultaneousRequestsForOneSlotExactlyOneWins() throws Exception {
+        // A deadlock costs each loser up to a second (deadlock_timeout), so keep the numbers small.
+        int threads = 5;
+        List<String> slots = List.of("09:00", "10:00", "11:00", "12:00");
+        List<Integer> oneWinner = new ArrayList<>(Collections.nCopies(threads - 1, 409));
+        oneWinner.add(201);
+        CyclicBarrier barrier = new CyclicBarrier(threads);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            for (String slot : slots) {
+                List<Future<Integer>> results = new ArrayList<>();
+                for (int i = 0; i < threads; i++) {
+                    // Different guests, so the requests compete for the slot and not for a customer row.
+                    String guest = customer("Guest", "guest%d@example.com".formatted(i), null);
+                    results.add(executor.submit(() -> {
+                        barrier.await();
+                        return book(a, haircut, anna, at(slot), guest).andReturn().getResponse().getStatus();
+                    }));
+                }
+                List<Integer> statuses = new ArrayList<>();
+                for (Future<Integer> result : results) {
+                    statuses.add(result.get(30, TimeUnit.SECONDS));
+                }
+                assertThat(statuses).as("slot %s", slot).containsExactlyInAnyOrderElementsOf(oneWinner);
+            }
+        }
+
+        assertThat(jdbc.queryForObject("select count(*) from booking where status = 'CONFIRMED'", Integer.class))
+                .isEqualTo(slots.size());
+    }
+
+    @Test
+    void losingToABookingCommittedAfterTheCheckIs409() throws Exception {
+        UUID customer = insertCustomer(a);
+
+        Future<MockHttpServletResponse> request = whileInTransaction(
+                () -> insertBooking(anna, customer, "10:30", "11:00", "CONFIRMED"),
+                () -> { });
+
+        expectSlotTaken(request);
+        assertThat(count("booking")).isEqualTo(1);
+    }
+
+    @Test
+    void theSlotIsBookedIfTheOtherBookingRollsBack() throws Exception {
+        UUID customer = insertCustomer(a);
+
+        Future<MockHttpServletResponse> request = transactionTemplate.execute(tx -> {
+            tx.setRollbackOnly();
+            return whileInTransaction(
+                    () -> insertBooking(anna, customer, "10:30", "11:00", "CONFIRMED"),
+                    () -> { });
+        });
+
+        assertThat(request.get(10, TimeUnit.SECONDS).getStatus()).isEqualTo(201);
+        assertThat(count("booking")).isEqualTo(1);
+    }
+
+    /**
+     * The request (10:00-10:45) waits for this transaction's first row, and the second row then
+     * waits for the request. The request has waited longer, so PostgreSQL aborts that one.
+     */
+    @Test
+    void losingThroughADeadlockIs409() throws Exception {
+        UUID customer = insertCustomer(a);
+
+        Future<MockHttpServletResponse> request = whileInTransaction(
+                () -> insertBooking(anna, customer, "10:00", "10:15", "CONFIRMED"),
+                () -> insertBooking(anna, customer, "10:30", "10:45", "CONFIRMED"));
+
+        expectSlotTaken(request);
+        assertThat(count("booking")).isEqualTo(2);
+    }
+
+    /**
+     * Runs {@code first}, starts a booking request for 10:00, waits until that request is blocked by
+     * this transaction, runs {@code second} and commits.
+     */
+    private Future<MockHttpServletResponse> whileInTransaction(Runnable first, Runnable second) {
+        return transactionTemplate.execute(tx -> {
+            first.run();
+            FutureTask<MockHttpServletResponse> request =
+                    new FutureTask<>(() -> bookAnna(at("10:00")).andReturn().getResponse());
+            Thread.ofPlatform().daemon().start(request);
+            // Same thread: the query needs this transaction's connection.
+            await().pollInSameThread().until(this::anotherTransactionWaitsForThisOne);
+            second.run();
+            return request;
+        });
+    }
+
+    private static void expectSlotTaken(Future<MockHttpServletResponse> request) throws Exception {
+        MockHttpServletResponse response = request.get(10, TimeUnit.SECONDS);
+        assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(JsonPath.<String>read(response.getContentAsString(), "$.detail"))
+                .isEqualTo(BookingService.SLOT_TAKEN);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10:00, 10:45", "09:30, 10:15", "10:30, 11:15", "10:15, 10:30", "09:00, 12:00"})
+    void databaseRejectsAnOverlappingConfirmedBooking(String start, String end) throws Exception {
+        UUID customer = insertCustomer(a);
+        insertBooking(anna, customer, "10:00", "10:45", "CONFIRMED");
+
+        assertThatThrownBy(() -> insertBooking(anna, customer, start, end, "CONFIRMED"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ex_booking_staff_overlap");
+    }
+
+    @Test
+    void databaseAllowsBackToBackCancelledAndOtherStaffsBookings() throws Exception {
+        String chris = createStaff(a, "Chris", "09:00", "17:00", haircut);
+        UUID customer = insertCustomer(a);
+        insertBooking(anna, customer, "10:00", "10:30", "CONFIRMED");
+
+        insertBooking(anna, customer, "10:30", "11:00", "CONFIRMED");
+        insertBooking(anna, customer, "10:00", "10:30", "CANCELLED");
+        insertBooking(chris, customer, "10:00", "10:30", "CONFIRMED");
+
+        // A cancelled booking cannot come back once its time is taken.
+        assertThatThrownBy(() -> jdbc.update("update booking set status = 'CONFIRMED' where status = 'CANCELLED'"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ex_booking_staff_overlap");
+    }
+
+    /** Straight into business A's table, past every check in Java. */
+    private void insertBooking(String staffId, UUID customerId, String start, String end, String status) {
+        jdbc.update("""
+                        insert into booking (id, tenant_id, staff_id, service_id, customer_id, start_at, end_at, status)
+                        values (?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?)""",
+                UUID.randomUUID(), a.tenantId(), staffId, haircut, customerId, at(start), at(end), status);
     }
 
     // --- service and staff --------------------------------------------------------------------
