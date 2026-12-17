@@ -50,6 +50,9 @@ class GlobalExceptionHandlerTest {
         @PostMapping("/validate")
         void validate(@Valid @RequestBody Body body) {}
 
+        @GetMapping("/invalid")
+        void invalid() { throw new InvalidRequestException("The end date must not be before the start date."); }
+
         @GetMapping("/not-found")
         void notFound() { throw new NotFoundException("Service not found"); }
 
@@ -95,6 +98,15 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void invalidRequestException_returns400() throws Exception {
+        mockMvc.perform(get("/test/invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").value("The end date must not be before the start date."));
     }
 
     @Test
