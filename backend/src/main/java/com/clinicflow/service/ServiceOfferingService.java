@@ -37,6 +37,12 @@ public class ServiceOfferingService {
         return repository.findAll(BY_NAME);
     }
 
+    /** The services customers can book, sorted by name (case-insensitive). */
+    @Transactional(readOnly = true)
+    public List<ServiceOffering> listActive() {
+        return repository.findByActiveTrue(BY_NAME);
+    }
+
     /** @throws NotFoundException if the id is unknown or belongs to another tenant */
     @Transactional(readOnly = true)
     public ServiceOffering get(UUID id) {

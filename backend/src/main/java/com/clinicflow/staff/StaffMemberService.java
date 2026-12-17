@@ -97,6 +97,16 @@ public class StaffMemberService {
         return staffRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
     }
 
+    /**
+     * The staff customers can choose for a service, sorted by name.
+     *
+     * @throws NotFoundException if the service is unknown, inactive or belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public List<StaffMember> listActiveOffering(UUID serviceId) {
+        return staffRepository.findActiveOffering(serviceOfferingService.getActive(serviceId).getId());
+    }
+
     @Transactional(readOnly = true)
     public boolean offersService(UUID staffId, UUID serviceId) {
         return linkRepository.existsByStaffIdAndServiceId(staffId, serviceId);
