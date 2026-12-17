@@ -31,6 +31,12 @@ bigger ones is in the [ADRs](adr/).
 
 - 15-minute slot grid, at least 1 hour notice, at most 30 days ahead, no buffer between bookings.
 - Customer gives name and email (required) and phone (optional).
+- A returning customer (same email at the same business) keeps the stored name and phone; a
+  public booking never overwrites them. The response repeats the name just entered, never the
+  stored one, because the caller has not proved that the email is theirs.
+- A start that is no valid slot (off the grid, outside working hours, notice or horizon) is a 422;
+  a valid slot that is already taken is a 409 (ADR 006). Inactive staff and services are a 404 on
+  public endpoints.
 - Times are shown in the business timezone.
 - Statuses: `CONFIRMED`, `CANCELLED`. Only the owner cancels.
 - Overlapping confirmed bookings for the same staff member are impossible; a race returns 409.

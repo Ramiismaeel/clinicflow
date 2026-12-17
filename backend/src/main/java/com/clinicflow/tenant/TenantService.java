@@ -1,5 +1,7 @@
 package com.clinicflow.tenant;
 
+import java.time.ZoneId;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,15 @@ public class TenantService {
     @Transactional(readOnly = true)
     public boolean isSlugAvailable(String slug) {
         return !SlugPolicy.isReserved(slug) && !tenantRepository.existsBySlug(slug);
+    }
+
+    /**
+     * The current tenant's timezone, for converting between local times and instants (ADR-003).
+     * {@code tenant} is a global table, so this loads exactly the tenant from {@link TenantContext}.
+     */
+    @Transactional(readOnly = true)
+    public ZoneId currentTimeZone() {
+        return ZoneId.of(tenantRepository.findById(TenantContext.require()).orElseThrow().getTimezone());
     }
 
     /**

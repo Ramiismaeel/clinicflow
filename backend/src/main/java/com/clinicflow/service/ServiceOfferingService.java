@@ -44,6 +44,16 @@ public class ServiceOfferingService {
     }
 
     /**
+     * For public booking, where an inactive service does not exist.
+     *
+     * @throws NotFoundException if the id is unknown, inactive or belongs to another tenant
+     */
+    @Transactional(readOnly = true)
+    public ServiceOffering getActive(UUID id) {
+        return repository.findByIdAndActiveTrue(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    }
+
+    /**
      * For other features that reference services (e.g. staff assignments).
      *
      * @throws NotFoundException unless every id is a service of the current tenant; does not say

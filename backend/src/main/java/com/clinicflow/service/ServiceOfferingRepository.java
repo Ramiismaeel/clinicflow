@@ -1,6 +1,7 @@
 package com.clinicflow.service;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ServiceOfferingRepository extends JpaRepository<ServiceOffering, UUID> {
 
     boolean existsByNameIgnoreCase(String name);
+
+    Optional<ServiceOffering> findByIdAndActiveTrue(UUID id);
 
     long countByIdIn(Collection<UUID> ids);
 }
