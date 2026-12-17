@@ -86,6 +86,12 @@ final class SlotCalculator {
         return List.copyOf(slots);
     }
 
+    /** The notice and horizon rule alone; safe for any instant, however far away. */
+    boolean isWithinBookingPeriod(Instant start) {
+        Instant now = clock.instant();
+        return !start.isBefore(now.plus(rules.minNotice())) && !start.isAfter(now.plus(rules.horizon()));
+    }
+
     private static boolean isFree(Instant start, Instant end, List<BusyInterval> busy) {
         return busy.stream().noneMatch(interval -> interval.overlaps(start, end));
     }

@@ -1,5 +1,6 @@
 package com.clinicflow.workinghours;
 
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,4 +14,6 @@ public interface WorkingWindowRepository extends JpaRepository<WorkingWindow, UU
 
     /** Monday first, then by start time (the column holds the ISO day number). */
     List<WorkingWindow> findByStaffIdOrderByDayOfWeekAscStartTimeAsc(UUID staffId);
+
+    List<WorkingWindow> findByStaffIdAndDayOfWeekOrderByStartTimeAsc(UUID staffId, DayOfWeek dayOfWeek);
 }
