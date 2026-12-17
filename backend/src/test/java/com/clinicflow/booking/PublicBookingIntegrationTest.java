@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,13 +34,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.clinicflow.service.ServiceOfferingService;
@@ -49,6 +46,7 @@ import com.clinicflow.staff.StaffMemberService;
 import com.clinicflow.support.IntegrationTest;
 import com.clinicflow.support.TestAccounts.Owner;
 import com.clinicflow.support.TestAccounts.TwoTenants;
+import com.clinicflow.support.TestCatalog;
 import com.jayway.jsonpath.JsonPath;
 
 /**
@@ -90,38 +88,13 @@ class PublicBookingIntegrationTest extends IntegrationTest {
     // --- helpers ------------------------------------------------------------------------------
 
     private String createService(Owner owner, String name, int minutes) throws Exception {
-        return createdId(post("/api/services"), owner,
-                "{\"name\": \"%s\", \"durationMinutes\": %d}".formatted(name, minutes));
+        return TestCatalog.createService(mockMvc, owner, name, minutes);
     }
 
     /** Works on the weekday of {@link #day} only. */
     private String createStaff(Owner owner, String name, String start, String end, String... serviceIds)
             throws Exception {
-        String id = createdId(post("/api/staff"), owner, "{\"name\": \"%s\"}".formatted(name));
-        ownerPut(owner, "/api/staff/" + id + "/services", "{\"serviceIds\": [%s]}".formatted(
-                serviceIds.length == 0 ? "" : '"' + String.join("\", \"", serviceIds) + '"'));
-        ownerPut(owner, "/api/staff/" + id + "/working-hours", """
-                {"windows": [{"dayOfWeek": %d, "start": "%s", "end": "%s"}]}"""
-                .formatted(day.getDayOfWeek().getValue(), start, end));
-        return id;
-    }
-
-    private String createdId(MockHttpServletRequestBuilder request, Owner owner, String json) throws Exception {
-        String body = mockMvc.perform(request
-                        .header(HttpHeaders.AUTHORIZATION, owner.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.id");
-    }
-
-    private void ownerPut(Owner owner, String path, String json) throws Exception {
-        mockMvc.perform(put(path)
-                        .header(HttpHeaders.AUTHORIZATION, owner.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
-                .andExpect(status().isOk());
+        return TestCatalog.createStaff(mockMvc, owner, name, day.getDayOfWeek(), start, end, serviceIds);
     }
 
     private static String customer(String name, String email, String phone) {
