@@ -82,6 +82,11 @@ Built in CF-25; new admin pages reuse these pieces:
   there.
 - Adding and editing happens in a `Dialog`. Errors stay inside the dialog; success closes it and
   shows a toast (`toast` from `sonner`).
+- Larger editors get their own page instead, like working hours (CF-26,
+  `/app/staff/:id/hours`): a back link above the content, "Save" in a bar that sticks to the
+  bottom of the screen, and "Leave without saving?" when leaving with unsaved changes.
+- Working hours: one row per day with a "working" `Switch`, quarter-hour times in `NativeSelect`
+  (a window ends by 23:45) and the business time zone above the week ("Times in Europe/Berlin").
 
 ## Auth pages
 

@@ -7,10 +7,11 @@ import { BookingsPage } from "@/pages/app/BookingsPage"
 import { ServicesPage } from "@/pages/app/ServicesPage"
 import { SettingsPage } from "@/pages/app/SettingsPage"
 import { StaffPage } from "@/pages/app/StaffPage"
+import { WorkingHoursPage } from "@/pages/app/WorkingHoursPage"
 import { LoginPage } from "@/pages/LoginPage"
 import { RegisterPage } from "@/pages/RegisterPage"
 import { PublicBookingPage } from "@/pages/PublicBookingPage"
-import { appLoader, servicesLoader, staffLoader } from "@/lib/loaders"
+import { appLoader, servicesLoader, staffLoader, workingHoursLoader } from "@/lib/loaders"
 import { requireSession } from "@/lib/session"
 
 export const router = createBrowserRouter([
@@ -23,6 +24,8 @@ export const router = createBrowserRouter([
       { path: "b/:slug", element: <PublicBookingPage /> },
       {
         path: "app",
+        // Pages below read the business (e.g. its time zone) with useRouteLoaderData("app").
+        id: "app",
         // Without an access token: redirect to /login before any /app loader runs.
         middleware: [requireSession],
         loader: appLoader,
@@ -32,6 +35,7 @@ export const router = createBrowserRouter([
           { path: "bookings", element: <BookingsPage /> },
           { path: "services", loader: servicesLoader, element: <ServicesPage /> },
           { path: "staff", loader: staffLoader, element: <StaffPage /> },
+          { path: "staff/:staffId/hours", loader: workingHoursLoader, element: <WorkingHoursPage /> },
           { path: "settings", element: <SettingsPage /> },
         ],
       },

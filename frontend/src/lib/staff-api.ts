@@ -29,3 +29,9 @@ export async function setStaffServices(staffId: string, serviceIds: string[]): P
   const { data } = await apiClient.put<StaffMember>(`/staff/${staffId}/services`, { serviceIds })
   return data
 }
+
+/** Also returns inactive staff members; 404 for an unknown id. */
+export async function getStaffMember(staffId: string): Promise<StaffMember> {
+  const { data } = await apiClient.get<StaffMember>(`/staff/${staffId}`)
+  return data
+}
