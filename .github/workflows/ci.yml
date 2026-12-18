@@ -63,12 +63,14 @@ jobs:
       # Reuses the classes and JaCoCo report (target/site/jacoco/jacoco.xml) built by verify.
       # SonarCloud Free plan: only the main branch (develop) and PRs into it can be analysed,
       # so release PRs into main skip this step.
+      # The scanner version is pinned, so a new release can't change the analysis unnoticed;
+      # update it on purpose (like the frontend's sonarqube-scan-action).
       - name: SonarCloud analysis
         if: github.event_name == 'push' || github.base_ref == 'develop'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          ./mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          ./mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=ramiismaeel
           -Dsonar.projectKey=ramiismaeel_clinicflow-backend
