@@ -5,8 +5,14 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/problem"
 
-/** `errorElement` of an `<Await>`: says what failed and loads the page's data again on request. */
-export function LoadError({ title }: { title: string }) {
+interface LoadErrorProps {
+  title: string
+  /** Loads the data again. Default: the route's loaders (`revalidate()`). */
+  onRetry?: () => void
+}
+
+/** `errorElement` of an `<Await>`: says what failed and loads the data again on request. */
+export function LoadError({ title, onRetry }: LoadErrorProps) {
   const error = useAsyncError()
   const { revalidate } = useRevalidator()
   // Loading again either replaces this component or brings a new error, so the retry is still
@@ -16,7 +22,11 @@ export function LoadError({ title }: { title: string }) {
 
   function retry() {
     setRetriedError(error)
-    void revalidate()
+    if (onRetry) {
+      onRetry()
+    } else {
+      void revalidate()
+    }
   }
 
   return (
