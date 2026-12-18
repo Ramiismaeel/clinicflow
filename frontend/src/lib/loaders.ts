@@ -1,6 +1,8 @@
 import { getMe } from "@/lib/me-api"
 import { listServices } from "@/lib/services-api"
-import { listStaff } from "@/lib/staff-api"
+import { getStaffMember, listStaff } from "@/lib/staff-api"
+import { getWorkingHours } from "@/lib/working-hours-api"
+import type { LoaderFunctionArgs } from "react-router"
 
 // The loaders return promises without awaiting them: navigation is instant, and the page shows
 // skeletons (<Suspense> + <Await>) until the data is there. After a change, pages call
@@ -17,6 +19,11 @@ export function servicesLoader() {
 /** The staff list only has service ids, so the page needs the services for their names too. */
 export function staffLoader() {
   return { data: deferred(Promise.all([listStaff(), listServices()])) }
+}
+
+export function workingHoursLoader({ params }: LoaderFunctionArgs) {
+  const staffId = params.staffId!
+  return { data: deferred(Promise.all([getStaffMember(staffId), getWorkingHours(staffId)])) }
 }
 
 /**

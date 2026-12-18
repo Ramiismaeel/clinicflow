@@ -1,10 +1,11 @@
 import { Suspense } from "react"
 import { UserRound } from "lucide-react"
-import { Await, useLoaderData } from "react-router"
+import { Await, Link, useLoaderData } from "react-router"
 import { EmptyState } from "@/components/empty-state"
 import { Initials } from "@/components/initials"
 import { LoadError } from "@/components/load-error"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -82,8 +83,16 @@ function StaffTable({ staff, services }: { staff: StaffMember[]; services: Servi
             <TableCell>
               <OfferedServices services={services.filter(({ id }) => member.serviceIds.includes(id))} />
             </TableCell>
-            <TableCell className="w-px text-right">
-              <StaffServicesDialog member={member} services={services} />
+            <TableCell className="w-px">
+              {/* Side by side when there is room, stacked on a phone. */}
+              <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:justify-end">
+                <StaffServicesDialog member={member} services={services} />
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`${member.id}/hours`} aria-label={`Working hours of ${member.name}`}>
+                    Hours
+                  </Link>
+                </Button>
+              </div>
             </TableCell>
           </TableRow>
         ))}
