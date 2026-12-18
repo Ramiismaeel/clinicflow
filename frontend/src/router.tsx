@@ -10,8 +10,15 @@ import { StaffPage } from "@/pages/app/StaffPage"
 import { WorkingHoursPage } from "@/pages/app/WorkingHoursPage"
 import { LoginPage } from "@/pages/LoginPage"
 import { RegisterPage } from "@/pages/RegisterPage"
-import { PublicBookingPage } from "@/pages/PublicBookingPage"
-import { appLoader, servicesLoader, staffLoader, workingHoursLoader } from "@/lib/loaders"
+import { BookingPage } from "@/pages/booking/BookingPage"
+import {
+  appLoader,
+  bookingLoader,
+  bookingShouldRevalidate,
+  servicesLoader,
+  staffLoader,
+  workingHoursLoader,
+} from "@/lib/loaders"
 import { requireSession } from "@/lib/session"
 
 export const router = createBrowserRouter([
@@ -21,7 +28,7 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "login", element: <LoginPage /> },
       { path: "register", element: <RegisterPage /> },
-      { path: "b/:slug", element: <PublicBookingPage /> },
+      { path: "b/:slug", loader: bookingLoader, shouldRevalidate: bookingShouldRevalidate, element: <BookingPage /> },
       {
         path: "app",
         // Pages below read the business (e.g. its time zone) with useRouteLoaderData("app").

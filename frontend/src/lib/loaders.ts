@@ -2,7 +2,8 @@ import { getMe } from "@/lib/me-api"
 import { listServices } from "@/lib/services-api"
 import { getStaffMember, listStaff } from "@/lib/staff-api"
 import { getWorkingHours } from "@/lib/working-hours-api"
-import type { LoaderFunctionArgs } from "react-router"
+import { getBusiness, listServices as listPublicServices } from "@/lib/public-api"
+import type { LoaderFunctionArgs, ShouldRevalidateFunction } from "react-router"
 
 // The loaders return promises without awaiting them: navigation is instant, and the page shows
 // skeletons (<Suspense> + <Await>) until the data is there. After a change, pages call
@@ -26,11 +27,24 @@ export function workingHoursLoader({ params }: LoaderFunctionArgs) {
   return { data: deferred(Promise.all([getStaffMember(staffId), getWorkingHours(staffId)])) }
 }
 
+/** The public booking page: the business and its services. */
+export function bookingLoader({ params }: LoaderFunctionArgs) {
+  const slug = params.slug!
+  return { data: deferred(Promise.all([getBusiness(slug), listPublicServices(slug)])) }
+}
+
+/**
+ * The booking flow keeps its choices in the query string; choosing must not reload the business.
+ * Reload for another page, or for "Try again" (`revalidate()` keeps the same URL).
+ */
+export const bookingShouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl }) =>
+  currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search
+
 /**
  * `<Await>` shows a failure, but only subscribes once it renders. If the request fails before
  * that, or the user has already left the page, the browser would report an unhandled rejection.
  */
-function deferred<T>(promise: Promise<T>): Promise<T> {
+export function deferred<T>(promise: Promise<T>): Promise<T> {
   promise.catch(() => {})
   return promise
 }

@@ -134,5 +134,9 @@ The design files show more than the MVP builds. For now:
   confirmation".
 - **Phone is optional** on the booking form, even where design copy asks for a mobile number.
 - The public page lives at `/b/{slug}`, not at a subdomain.
+- **Booking flow without "Any available" and without availability dots** on the date strip:
+  the API answers per specialist and per day. Taken times are left out instead of struck
+  through. The booking header shows only the business name (no address or opening hours).
+  On mobile the summary is hidden; the sticky bar holds the next step's button.
 - Not built: customer "my bookings", rescheduling, staff views, platform admin
   (see [decisions.md](decisions.md)).
