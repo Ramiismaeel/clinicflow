@@ -68,6 +68,21 @@ Two surfaces:
 - Booking: content max 1040px with a 340px sticky summary; on mobile one column with a sticky
   call-to-action bar.
 
+## Admin pages
+
+Built in CF-25; new admin pages reuse these pieces:
+
+- `AppLayout` is the shell: sidebar with business, navigation and user. Below 768px the sidebar
+  becomes a top bar with the navigation under it.
+- `AdminPage` gives each page its sticky top bar: title, one-line description, main action on
+  the right.
+- Lists are a `Table` inside a `Card`. They show a skeleton on the first load, an `EmptyState`
+  when there is nothing yet (its button then replaces the one in the top bar) and `LoadError`
+  with "Try again" when loading fails. After a change the old list stays until the new one is
+  there.
+- Adding and editing happens in a `Dialog`. Errors stay inside the dialog; success closes it and
+  shows a toast (`toast` from `sonner`).
+
 ## Auth pages
 
 The design files have no login or register screen. They are built from existing pieces only
@@ -98,7 +113,9 @@ The design files have no login or register screen. They are built from existing 
 
 ## Formats
 
-- Times in 24h `10:30`, ranges with an en dash `10:30 – 11:15`, durations `45 min`.
+- Times in 24h `10:30`, ranges with an en dash `10:30 – 11:15`, durations `45 min`,
+  from an hour `1 h 30 min`.
+- Prices in euros, `€45.50`, everywhere: the database stores only an amount, no currency.
 - Short dates `Tue 1 Dec`.
 - All times are shown in the **business** timezone (ADR-003).
 

@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react"
 import { CircleAlert, LoaderCircle } from "lucide-react"
+import { cn } from "cn"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -73,10 +74,16 @@ export function FormAlert({ message }: { message: string | undefined }) {
   )
 }
 
+interface SubmitButtonProps {
+  pending: boolean
+  className?: string
+  children: ReactNode
+}
+
 /** Full-width primary submit button; shows a spinner and is disabled while `pending`. */
-export function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
+export function SubmitButton({ pending, className, children }: SubmitButtonProps) {
   return (
-    <Button type="submit" className="w-full" disabled={pending} aria-busy={pending}>
+    <Button type="submit" className={cn("w-full", className)} disabled={pending} aria-busy={pending}>
       {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
       {children}
     </Button>
