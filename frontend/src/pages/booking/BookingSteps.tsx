@@ -1,11 +1,12 @@
-import { Suspense, useState, type ReactNode } from "react"
-import { CalendarX2, Globe, UserRound } from "lucide-react"
+import { Suspense, useEffect, useEffectEvent, useState, type ReactNode } from "react"
+import { CalendarX2, CircleAlert, Globe, UserRound } from "lucide-react"
 import { Await } from "react-router"
 import { ServiceCard, StaffOption } from "@/components/booking/choice-card"
 import { DateStrip } from "@/components/booking/date-strip"
 import { TimeSlotGrid } from "@/components/booking/time-slot-grid"
 import { EmptyState } from "@/components/empty-state"
 import { LoadError } from "@/components/load-error"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -106,15 +107,20 @@ interface TimeStepProps {
   date: string
   /** The chosen start time as the API sent it, or null. */
   slot: string | null
+  /** Changes when the free times must be loaded again, e.g. after a time was just taken. */
+  version: number
+  /** Why the customer is back here, e.g. "This time was just taken…". */
+  notice: string | null
   onDateChange: (day: string) => void
-  onSlotChange: (slot: string) => void
+  /** `null` drops a chosen time that isn't free any more. */
+  onSlotChange: (slot: string | null) => void
 }
 
-export function TimeStep({ business, service, staff, days, date, slot, onDateChange, onSlotChange }: TimeStepProps) {
+export function TimeStep({ business, service, staff, days, date, slot, version, notice, onDateChange, onSlotChange }: TimeStepProps) {
   const zone = business.timezone
   // Only the chosen day is loaded: dots for every day would take 31 requests (CF-27).
   const [attempt, setAttempt] = useState(0)
-  const slots = latestRequest("slots", `${business.slug}/${service.id}/${staff.id}/${date}#${attempt}`, () =>
+  const slots = latestRequest("slots", `${business.slug}/${service.id}/${staff.id}/${date}#${version}.${attempt}`, () =>
     getFreeSlots(business.slug, service.id, staff.id, date),
   )
   const nextDay = days[days.indexOf(date) + 1]
@@ -135,45 +141,69 @@ export function TimeStep({ business, service, staff, days, date, slot, onDateCha
         }
       />
       <div className="grid gap-5.5">
+        {notice ? (
+          <Alert variant="destructive" className="motion-safe:animate-fade-up">
+            <CircleAlert aria-hidden />
+            <AlertDescription className="text-foreground">{notice}</AlertDescription>
+          </Alert>
+        ) : null}
         <DateStrip days={days} value={date} onChange={onDateChange} />
         {/* Keyed by day: a new day shows its own skeleton instead of the old day's times. */}
-        <Suspense key={`${staff.id}/${date}`} fallback={<SlotsSkeleton />}>
+        <Suspense key={`${staff.id}/${date}#${version}`} fallback={<SlotsSkeleton />}>
           <Await
             resolve={slots}
             errorElement={<LoadError title="We couldn't load the free times" onRetry={() => setAttempt((n) => n + 1)} />}
           >
-            {(free) =>
-              free.length > 0 ? (
-                <TimeSlotGrid
-                  groups={groupSlots(free, zone).map(({ part, slots: partSlots }) => ({
-                    part,
-                    slots: partSlots.map((value) => ({ value, label: formatSlotTime(value, zone) })),
-                  }))}
-                  value={slot}
-                  onChange={onSlotChange}
-                />
-              ) : (
-                <Card className="py-0">
-                  <EmptyState
-                    icon={CalendarX2}
-                    title="No free times on this day"
-                    description={`${staff.name} has no free times on ${formatLongDay(date)}. Try another day.`}
-                    action={
-                      nextDay ? (
-                        <Button variant="outline" onClick={() => onDateChange(nextDay)}>
-                          Show {formatLongDay(nextDay)}
-                        </Button>
-                      ) : null
-                    }
+            {(free: string[]) => (
+              <>
+                <ForgetTakenSlot slot={slot} free={free} onForget={() => onSlotChange(null)} />
+                {free.length > 0 ? (
+                  <TimeSlotGrid
+                    groups={groupSlots(free, zone).map(({ part, slots: partSlots }) => ({
+                      part,
+                      slots: partSlots.map((value) => ({ value, label: formatSlotTime(value, zone) })),
+                    }))}
+                    value={slot}
+                    onChange={onSlotChange}
                   />
-                </Card>
-              )
-            }
+                ) : (
+                  <Card className="py-0">
+                    <EmptyState
+                      icon={CalendarX2}
+                      title="No free times on this day"
+                      description={`${staff.name} has no free times on ${formatLongDay(date)}. Try another day.`}
+                      action={
+                        nextDay ? (
+                          <Button variant="outline" onClick={() => onDateChange(nextDay)}>
+                            Show {formatLongDay(nextDay)}
+                          </Button>
+                        ) : null
+                      }
+                    />
+                  </Card>
+                )}
+              </>
+            )}
           </Await>
         </Suspense>
       </div>
     </div>
   )
+}
+
+/**
+ * A chosen time that the fresh list no longer has (just booked, or an old link) is dropped, so
+ * Continue can't move on with it.
+ */
+function ForgetTakenSlot({ slot, free, onForget }: { slot: string | null; free: string[]; onForget: () => void }) {
+  const taken = slot !== null && !free.includes(slot)
+  const forget = useEffectEvent(onForget)
+  useEffect(() => {
+    if (taken) {
+      forget()
+    }
+  }, [taken])
+  return null
 }
 
 function SlotsSkeleton() {

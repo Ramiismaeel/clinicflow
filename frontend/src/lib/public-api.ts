@@ -54,3 +54,38 @@ export async function getFreeSlots(slug: string, serviceId: string, staffId: str
   })
   return data.slots
 }
+
+export interface NewBooking {
+  serviceId: string
+  staffId: string
+  /** A start time exactly as `getFreeSlots` sent it. */
+  startAt: string
+  customer: { name: string; email: string; phone: string }
+}
+
+/** The answer to a new booking: what the customer chose, nothing else (no id). */
+export interface BookingConfirmation {
+  serviceName: string
+  staffName: string
+  /** ISO date-time with the business's offset */
+  startAt: string
+  endAt: string
+  /** The business's IANA zone */
+  timezone: string
+  customerName: string
+}
+
+/**
+ * The backend's 422 for a start that is no longer bookable, e.g. the notice period ran out
+ * (`BookingService.SLOT_NOT_BOOKABLE`). Like a 409, the customer has to pick another time.
+ */
+export const SLOT_NOT_BOOKABLE = "This time cannot be booked. Please pick one of the available times."
+
+/**
+ * Books a free time. 409 if someone else just booked it, 422 if it can't be booked (any more),
+ * 400 with field errors (`customer.email`, …) for invalid details.
+ */
+export async function createBooking(slug: string, booking: NewBooking): Promise<BookingConfirmation> {
+  const { data } = await apiClient.post<BookingConfirmation>(`${base(slug)}/bookings`, booking)
+  return data
+}

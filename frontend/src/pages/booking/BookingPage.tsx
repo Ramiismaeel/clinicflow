@@ -10,16 +10,25 @@ import { LoadError } from "@/components/load-error"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { bookableDays, formatShortDay, formatSlotTime, slotDay } from "@/lib/booking-dates"
+import { bookableDays, formatShortDay, formatTimeRange, slotDay, slotEnd, zoneLabel } from "@/lib/booking-dates"
 import { formatDuration, formatPrice } from "@/lib/format"
+import { EMPTY_DRAFT, type CustomerDraft } from "@/lib/customer-details"
 import { latestRequest } from "@/lib/latest-request"
 import type { bookingLoader } from "@/lib/loaders"
 import { stepSlide } from "@/lib/motion"
 import { problemOf } from "@/lib/problem"
-import { listStaffFor, type PublicBusiness, type PublicService, type PublicStaff } from "@/lib/public-api"
+import {
+  listStaffFor,
+  type BookingConfirmation,
+  type PublicBusiness,
+  type PublicService,
+  type PublicStaff,
+} from "@/lib/public-api"
+import { BookingConfirmed } from "@/pages/booking/BookingConfirmed"
 import { ServiceStep, StaffStep, TimeStep } from "@/pages/booking/BookingSteps"
+import { DetailsStep } from "@/pages/booking/DetailsStep"
 
-/** Step names in the URL (`?step=time`) and their labels; Details follows in CF-28. */
+/** Step names in the URL (`?step=time`) and their labels. */
 const STEPS = [
   { key: "service", label: "Service" },
   { key: "specialist", label: "Specialist" },
@@ -28,7 +37,7 @@ const STEPS = [
 ] as const
 const LABELS = STEPS.map((step) => step.label)
 
-/** The public booking page `/b/:slug`: choose a service, a specialist and a free time. */
+/** The public booking page `/b/:slug`: choose a service, a specialist and a free time, then book it. */
 export function BookingPage() {
   const { data } = useLoaderData<typeof bookingLoader>()
 
@@ -45,7 +54,10 @@ export function BookingPage() {
  * The flow's state lives in the URL: `?step=time&service=…&staff=…&date=…&slot=…`. Choosing
  * replaces the current history entry; "Continue" adds one. So the browser's Back button goes back
  * a step with the earlier choices still selected, and a reload keeps them. Only ids and a date go
- * into the URL, never personal details.
+ * into the URL, never personal details: those stay in memory (`draft`).
+ *
+ * After a booking the URL goes back to `/b/:slug` (replacing the details step), so neither Back
+ * nor a reload can send it again; the confirmation shows while the URL has no choices.
  */
 function BookingFlow({ business, services }: { business: PublicBusiness; services: PublicService[] }) {
   const [params, setParams] = useSearchParams()
@@ -60,7 +72,14 @@ function BookingFlow({ business, services }: { business: PublicBusiness; service
 
   // A step needs the choices before it; a link or an old URL may skip some.
   const requested = STEPS.findIndex(({ key }) => key === params.get("step"))
-  const step = !service ? 0 : !staffId ? Math.min(Math.max(requested, 0), 1) : Math.min(Math.max(requested, 0), 2)
+  const reachable = !service ? 0 : !staffId ? 1 : !slot ? 2 : 3
+  const step = Math.min(Math.max(requested, 0), reachable)
+
+  const [draft, setDraft] = useState<CustomerDraft>(EMPTY_DRAFT)
+  // Bumped when a time was just taken or booked: the free times are loaded again.
+  const [availabilityVersion, setAvailabilityVersion] = useState(0)
+  const [slotNotice, setSlotNotice] = useState<string | null>(null)
+  const [booked, setBooked] = useState<{ booking: BookingConfirmation; price: string | null } | null>(null)
 
   // Started as soon as a service is chosen, so the specialists are usually there on "Continue".
   const [staffAttempt, setStaffAttempt] = useState(0)
@@ -88,6 +107,7 @@ function BookingFlow({ business, services }: { business: PublicBusiness; service
   }
 
   function back() {
+    setSlotNotice(null)
     // Came here with "Continue": the previous history entry is the previous step, with its choices.
     if ((location.state as { pushedStep?: boolean } | null)?.pushedStep) {
       void navigate(-1)
@@ -98,9 +118,36 @@ function BookingFlow({ business, services }: { business: PublicBusiness; service
     }
   }
 
-  const direction = useStepDirection(step)
+  function onBooked(booking: BookingConfirmation) {
+    setBooked({ booking, price: service ? priceOf(service) : null })
+    setAvailabilityVersion((version) => version + 1)
+    void navigate({ search: "" }, { replace: true })
+  }
 
-  const canContinue = (step === 0 && service !== null) || (step === 1 && staffId !== null)
+  /** 409 or 422 on submit: back to the times, loaded again, with the reason. */
+  function onSlotLost(message: string) {
+    setSlotNotice(message)
+    setAvailabilityVersion((version) => version + 1)
+    if ((location.state as { pushedStep?: boolean } | null)?.pushedStep) {
+      // The time step's entry still holds the taken time; the fresh list drops it (ForgetTakenSlot).
+      void navigate(-1)
+    } else {
+      const next = new URLSearchParams(params)
+      next.set("step", STEPS[2].key)
+      next.delete("slot")
+      setParams(next, { replace: true })
+    }
+  }
+
+  const showConfirmation = booked !== null && params.toString() === ""
+  const direction = useStepDirection(showConfirmation ? -1 : step)
+
+  const canContinue =
+    (step === 0 && service !== null) || (step === 1 && staffId !== null) || (step === 2 && slot !== null)
+
+  const summary = (
+    <Summary business={business} service={service} staffList={staffList} staffId={staffId} slot={step >= 2 ? slot : null} />
+  )
 
   let content: ReactNode
   if (step === 0) {
@@ -117,22 +164,50 @@ function BookingFlow({ business, services }: { business: PublicBusiness; service
         <Await resolve={staffList!} errorElement={<LoadError title="We couldn't load the specialists" onRetry={() => setStaffAttempt((n) => n + 1)} />}>
           {(staff) => {
             const chosen = staff.find(({ id }) => id === staffId) ?? null
-            return step === 1 || !chosen ? (
-              <StaffStep
-                staff={staff}
-                value={chosen?.id ?? null}
-                onChange={(id) => choose(id === staffId ? {} : { staff: id, date: null, slot: null })}
-              />
-            ) : (
-              <TimeStep
+            if (step === 1 || !chosen) {
+              return (
+                <StaffStep
+                  staff={staff}
+                  value={chosen?.id ?? null}
+                  onChange={(id) => choose(id === staffId ? {} : { staff: id, date: null, slot: null })}
+                />
+              )
+            }
+            if (step === 2 || !slot) {
+              return (
+                <TimeStep
+                  business={business}
+                  service={service!}
+                  staff={chosen}
+                  days={days}
+                  date={date}
+                  slot={slot}
+                  version={availabilityVersion}
+                  notice={slotNotice}
+                  onDateChange={(day) => {
+                    setSlotNotice(null)
+                    choose({ date: day, slot: null })
+                  }}
+                  onSlotChange={(value) => {
+                    if (value !== null) {
+                      setSlotNotice(null)
+                    }
+                    choose({ slot: value })
+                  }}
+                />
+              )
+            }
+            return (
+              <DetailsStep
                 business={business}
                 service={service!}
                 staff={chosen}
-                days={days}
-                date={date}
                 slot={slot}
-                onDateChange={(day) => choose({ date: day, slot: null })}
-                onSlotChange={(value) => choose({ slot: value })}
+                draft={draft}
+                onDraftChange={setDraft}
+                summary={summary}
+                onBooked={onBooked}
+                onSlotLost={onSlotLost}
               />
             )
           }}
@@ -141,14 +216,28 @@ function BookingFlow({ business, services }: { business: PublicBusiness; service
     )
   }
 
-  const summary = (
-    <Summary business={business} service={service} staffList={staffList} staffId={staffId} slot={step === 2 ? slot : null} />
-  )
   const continueButton = canContinue ? (
     <Button size="lg" className="w-full" onClick={() => goTo(step + 1)}>
       Continue
     </Button>
   ) : null
+
+  if (showConfirmation) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <BusinessHeader business={business} />
+        <main className="mx-auto max-w-260 px-4.5 pb-10 text-base md:px-10">
+          <BookingConfirmed
+            businessName={business.name}
+            booking={booked.booking}
+            price={booked.price}
+            onBookAnother={() => setBooked(null)}
+          />
+        </main>
+        <footer className="pb-8 text-center text-xs text-muted-foreground">Booking by ClinicFlow</footer>
+      </MotionConfig>
+    )
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -240,10 +329,17 @@ function Summary({ business, service, staffList, staffId, slot }: SummaryProps) 
                 ...items,
                 ...(chosen ? [{ icon: UserRound, label: "Specialist", value: chosen.name }] : []),
                 ...(chosen && slot
-                  ? [{ icon: CalendarDays, label: "When", value: `${formatShortDay(slotDay(slot, zone))}, ${formatSlotTime(slot, zone)}` }]
+                  ? [
+                      {
+                        icon: CalendarDays,
+                        label: "When",
+                        value: `${formatShortDay(slotDay(slot, zone))}, ${formatTimeRange(slot, slotEnd(slot, service.durationMinutes), zone)}`,
+                      },
+                    ]
                   : []),
               ]}
               total={priceOf(service)}
+              note={chosen && slot ? `Times in ${zoneLabel(zone)}.` : null}
             />
           )
         }}
