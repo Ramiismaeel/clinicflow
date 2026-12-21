@@ -137,6 +137,10 @@ The design files show more than the MVP builds. For now:
 - **Booking flow without "Any available" and without availability dots** on the date strip:
   the API answers per specialist and per day. Taken times are left out instead of struck
   through. The booking header shows only the business name (no address or opening hours).
-  On mobile the summary is hidden; the sticky bar holds the next step's button.
+  On mobile the summary is hidden; the sticky bar holds the next step's button, and the details
+  step shows the summary as a card above the form.
+- **Booking details and confirmation:** no notes field and no reminder checkbox. The
+  confirmation has no booking reference and promises no email (none is sent in the MVP); "Add to
+  calendar" downloads an `.ics` file.
 - Not built: customer "my bookings", rescheduling, staff views, platform admin
   (see [decisions.md](decisions.md)).

@@ -5,12 +5,14 @@ interface BookingSummaryProps {
   items: { icon: LucideIcon; label: string; value: ReactNode }[]
   /** e.g. "€45.50"; left out when there is no price. */
   total?: string | null
+  /** Fine print under the total, e.g. the time zone. */
+  note?: ReactNode
   /** Under the list, e.g. the Continue button. */
   footer?: ReactNode
 }
 
 /** What has been chosen so far (design: booking/BookingSummary). */
-export function BookingSummary({ items, total, footer }: BookingSummaryProps) {
+export function BookingSummary({ items, total, note, footer }: BookingSummaryProps) {
   return (
     <div className="grid gap-4">
       <dl className="grid gap-3">
@@ -33,6 +35,7 @@ export function BookingSummary({ items, total, footer }: BookingSummaryProps) {
           <span className="font-display text-2xl tabular-nums">{total}</span>
         </div>
       ) : null}
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       {footer}
     </div>
   )

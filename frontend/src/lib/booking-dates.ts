@@ -59,6 +59,16 @@ export function formatSlotTime(slot: string, zone: string): string {
   )
 }
 
+/** `13:30 – 14:15` (en dash with spaces, docs/design.md), in the business's zone. */
+export function formatTimeRange(start: string, end: string, zone: string): string {
+  return `${formatSlotTime(start, zone)} – ${formatSlotTime(end, zone)}`
+}
+
+/** The end of a slot that lasts `minutes`, as an ISO instant. */
+export function slotEnd(start: string, minutes: number): string {
+  return new Date(new Date(start).getTime() + minutes * 60_000).toISOString()
+}
+
 /** The business's day of a slot, `YYYY-MM-DD`. */
 export function slotDay(slot: string, zone: string): string {
   return todayIn(zone, new Date(slot))
