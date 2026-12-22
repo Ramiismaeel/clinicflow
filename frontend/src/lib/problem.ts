@@ -57,11 +57,13 @@ export function showServerErrors<T extends FieldValues>(
   }
 
   if (fieldErrors.length === 0) {
-    setError("root.server", { type: "server", message: generalMessage(error, problem) })
+    setError("root.server", { type: "server", message: errorMessage(error) })
   }
 }
 
-function generalMessage(error: unknown, problem: ProblemDetail | null): string {
+/** One sentence for a failed request, for places without form fields (alerts, toasts). */
+export function errorMessage(error: unknown): string {
+  const problem = problemOf(error)
   if (problem?.detail) {
     return problem.detail
   }

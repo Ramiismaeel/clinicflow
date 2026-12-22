@@ -23,10 +23,14 @@ export function setUnauthorizedHandler(handler: () => void): void {
 
 // A 401 outside /auth means the token expired or is invalid: drop it and go to the login page.
 // A 401 from /auth/login is a wrong password and is handled by the login form.
+// A page can have several requests open at once: only the first 401 redirects, because a second
+// redirect would start from /login and lose the page to return to.
 apiClient.interceptors.response.use(undefined, (error: unknown) => {
   if (isAxiosError(error) && error.response?.status === 401 && !error.config?.url?.startsWith("/auth/")) {
-    clearSession()
-    onUnauthorized()
+    if (getAccessToken() !== null) {
+      clearSession()
+      onUnauthorized()
+    }
   }
   return Promise.reject(error)
 })

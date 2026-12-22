@@ -68,6 +68,26 @@ Two surfaces:
 - Booking: content max 1040px with a 340px sticky summary; on mobile one column with a sticky
   call-to-action bar.
 
+## Admin pages
+
+Built in CF-25; new admin pages reuse these pieces:
+
+- `AppLayout` is the shell: sidebar with business, navigation and user. Below 768px the sidebar
+  becomes a top bar with the navigation under it.
+- `AdminPage` gives each page its sticky top bar: title, one-line description, main action on
+  the right.
+- Lists are a `Table` inside a `Card`. They show a skeleton on the first load, an `EmptyState`
+  when there is nothing yet (its button then replaces the one in the top bar) and `LoadError`
+  with "Try again" when loading fails. After a change the old list stays until the new one is
+  there.
+- Adding and editing happens in a `Dialog`. Errors stay inside the dialog; success closes it and
+  shows a toast (`toast` from `sonner`).
+- Larger editors get their own page instead, like working hours (CF-26,
+  `/app/staff/:id/hours`): a back link above the content, "Save" in a bar that sticks to the
+  bottom of the screen, and "Leave without saving?" when leaving with unsaved changes.
+- Working hours: one row per day with a "working" `Switch`, quarter-hour times in `NativeSelect`
+  (a window ends by 23:45) and the business time zone above the week ("Times in Europe/Berlin").
+
 ## Auth pages
 
 The design files have no login or register screen. They are built from existing pieces only
@@ -98,7 +118,9 @@ The design files have no login or register screen. They are built from existing 
 
 ## Formats
 
-- Times in 24h `10:30`, ranges with an en dash `10:30 – 11:15`, durations `45 min`.
+- Times in 24h `10:30`, ranges with an en dash `10:30 – 11:15`, durations `45 min`,
+  from an hour `1 h 30 min`.
+- Prices in euros, `€45.50`, everywhere: the database stores only an amount, no currency.
 - Short dates `Tue 1 Dec`.
 - All times are shown in the **business** timezone (ADR-003).
 
@@ -112,5 +134,13 @@ The design files show more than the MVP builds. For now:
   confirmation".
 - **Phone is optional** on the booking form, even where design copy asks for a mobile number.
 - The public page lives at `/b/{slug}`, not at a subdomain.
+- **Booking flow without "Any available" and without availability dots** on the date strip:
+  the API answers per specialist and per day. Taken times are left out instead of struck
+  through. The booking header shows only the business name (no address or opening hours).
+  On mobile the summary is hidden; the sticky bar holds the next step's button, and the details
+  step shows the summary as a card above the form.
+- **Booking details and confirmation:** no notes field and no reminder checkbox. The
+  confirmation has no booking reference and promises no email (none is sent in the MVP); "Add to
+  calendar" downloads an `.ics` file.
 - Not built: customer "my bookings", rescheduling, staff views, platform admin
   (see [decisions.md](decisions.md)).

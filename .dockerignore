@@ -1,0 +1,4 @@
+# The image needs only the jar built by the workflow; keep the rest of the repo
+# (node_modules, .env files, sources) out of the build context.
+*
+!backend-target/app.jar
