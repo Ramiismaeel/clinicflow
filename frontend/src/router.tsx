@@ -13,8 +13,11 @@ import { RegisterPage } from "@/pages/RegisterPage"
 import { BookingPage } from "@/pages/booking/BookingPage"
 import {
   appLoader,
+  appShouldRevalidate,
   bookingLoader,
   bookingShouldRevalidate,
+  bookingsLoader,
+  bookingsShouldRevalidate,
   servicesLoader,
   staffLoader,
   workingHoursLoader,
@@ -36,10 +39,11 @@ export const router = createBrowserRouter([
         // Without an access token: redirect to /login before any /app loader runs.
         middleware: [requireSession],
         loader: appLoader,
+        shouldRevalidate: appShouldRevalidate,
         element: <AppLayout />,
         children: [
           { index: true, element: <Navigate to="/app/bookings" replace /> },
-          { path: "bookings", element: <BookingsPage /> },
+          { path: "bookings", loader: bookingsLoader, shouldRevalidate: bookingsShouldRevalidate, element: <BookingsPage /> },
           { path: "services", loader: servicesLoader, element: <ServicesPage /> },
           { path: "staff", loader: staffLoader, element: <StaffPage /> },
           { path: "staff/:staffId/hours", loader: workingHoursLoader, element: <WorkingHoursPage /> },

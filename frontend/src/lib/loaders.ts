@@ -13,6 +13,25 @@ export function appLoader() {
   return { me: deferred(getMe()) }
 }
 
+/**
+ * The business doesn't depend on a page's query string. By default React Router runs every loader
+ * again when it changes, which would reload it on every filter of the bookings page.
+ */
+export const appShouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+  currentUrl.search === nextUrl.search && defaultShouldRevalidate
+
+let bookingsVisits = 0
+
+/**
+ * The staff for the filter. The bookings themselves load in the page, keyed by its filters in the
+ * query string (see `bookingsShouldRevalidate`). `visit` changes each time this runs (the page is
+ * opened, or "Try again"), so the page loads its bookings again instead of reusing older ones.
+ */
+export function bookingsLoader() {
+  bookingsVisits += 1
+  return { staff: deferred(listStaff()), visit: bookingsVisits }
+}
+
 export function servicesLoader() {
   return { services: deferred(listServices()) }
 }
@@ -39,6 +58,9 @@ export function bookingLoader({ params }: LoaderFunctionArgs) {
  */
 export const bookingShouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl }) =>
   currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search
+
+/** Same rule for the owner's bookings page: a new filter must not reload the staff. */
+export const bookingsShouldRevalidate: ShouldRevalidateFunction = bookingShouldRevalidate
 
 /**
  * `<Await>` shows a failure, but only subscribes once it renders. If the request fails before
