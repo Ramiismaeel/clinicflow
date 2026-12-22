@@ -173,6 +173,74 @@ feat(booking): reject overlapping bookings with 409 (CF-21)
 
 ## Deployment
 
-Pushes to `main` build the Docker image in GitHub Actions, push it to Docker Hub and trigger a
-Render deploy hook. Production configuration comes only from Render environment variables; no
-secrets live in the repo or the image. Details follow with the deployment ticket (CF-30).
+Production runs on **Render** (one Docker web service) with a **Neon** PostgreSQL 18 database.
+The image is built only in GitHub Actions; nothing is deployed by hand.
+
+### How a release reaches production
+
+1. A release PR `develop` → `main` runs CI plus a **Docker image** job, which builds the image
+   exactly like the deploy does but does not push it.
+2. The merge into `main` starts [`deploy.yml`](.github/workflows/deploy.yml):
+   1. It runs the whole CI workflow (backend tests against PostgreSQL, frontend lint and build).
+      Nothing is deployed if a test fails.
+   2. The shared action [`build-app-jar`](.github/actions/build-app-jar/action.yml) builds the
+      frontend, copies it into the backend's static resources and packages
+      `backend-target/app.jar`.
+   3. The [`Dockerfile`](Dockerfile) wraps that jar in a JRE 25 image. It runs as a non-root
+      user with the `prod` profile.
+   4. The image is pushed to Docker Hub as `<user>/clinicflow:<git-sha>` and `:latest`.
+   5. The Render deploy hook is called, and Render pulls `:latest` and restarts the service.
+3. On startup Flyway migrates the Neon database. Render uses `/actuator/health` as the
+   service's health check.
+
+### Secrets and configuration (names only)
+
+GitHub repository secrets, used by `deploy.yml`:
+
+| Secret | Purpose |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub account that owns the `clinicflow` repository |
+| `DOCKERHUB_TOKEN` | Docker Hub access token with Read & Write scope (not the password) |
+| `RENDER_DEPLOY_HOOK_URL` | Render's deploy hook URL for the web service |
+
+Render environment variables, the only source of production configuration:
+
+| Variable | Value |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` (the image sets it too) |
+| `DB_URL` | Neon **direct** connection string as JDBC: `jdbc:postgresql://<host>/<db>?sslmode=require` |
+| `DB_USERNAME` | Neon database owner role |
+| `DB_PASSWORD` | its password |
+| `JWT_SECRET` | a new production key (`openssl rand -base64 32`), never reused from dev |
+
+Notes:
+
+- Use Neon's direct host, the one **without** `-pooler`. Neon's pooler runs PgBouncer in
+  transaction mode, which breaks session features such as Flyway's migration lock. The app keeps
+  its own small pool (5 connections, 30 s connection timeout
+  so a suspended Neon compute has time to wake up; see `application-prod.properties`).
+- The Neon role must own the database, because `V1__baseline.sql` creates the `btree_gist`
+  extension.
+- The app listens on Render's `PORT` (8080 if unset).
+
+### One-time setup
+
+1. **Docker Hub:** create the public repository `clinicflow` and an access token with Read &
+   Write scope. Add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as GitHub secrets.
+2. **Neon:** create a PostgreSQL 18 project and copy the direct connection string.
+3. **First release:** merge a release PR into `main`. `RENDER_DEPLOY_HOOK_URL` is not set yet,
+   so the workflow pushes the image and skips the Render step with a warning.
+4. **Render:** create a web service from the existing image
+   `docker.io/<user>/clinicflow:latest`. Set the env vars above and the health check path
+   `/actuator/health`. Render deploys it right away.
+5. Copy the service's deploy hook URL into the GitHub secret `RENDER_DEPLOY_HOOK_URL`. From then
+   on, every merge into `main` deploys automatically.
+
+### Checking a deploy
+
+```powershell
+curl.exe https://<service>.onrender.com/actuator/health
+# {"status":"UP"}
+```
+
+To roll back, point the Render service at an older `:<git-sha>` image tag and redeploy.

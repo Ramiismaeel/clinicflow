@@ -1,0 +1,62 @@
+name: Deploy
+
+# main is production: every merged release PR is tested, built into one Docker image,
+# pushed to Docker Hub and deployed on Render.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Build, push and deploy
+    needs: ci
+    runs-on: ubuntu-latest
+    # Deploys run one after another and are never cancelled halfway through.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build app jar
+        uses: ./.github/actions/build-app-jar
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The SHA tag records exactly which commit each image was built from;
+      # Render deploys :latest.
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/clinicflow:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/clinicflow:latest
+
+      # Before the Render service exists (first release) the secret is empty: the image is
+      # pushed and the service is created from it by hand, see README "Deployment".
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL is not set: the image was pushed, but Render was not told to deploy it."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+          echo "Render deploy triggered."
